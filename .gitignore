@@ -1,0 +1,96 @@
+# Environment files (CRITICAL - contains secrets)
+.env
+.env.local
+.env.production
+*.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+env/
+.venv/
+.ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Kubernetes secrets (for Helm)
+values-secrets.yaml
+secrets.yaml
+helm-secrets.yaml
+
+# Helm
+*.tgz
+charts/*.tgz
+
+# Temporary files
+*.tmp
+*.temp
+test.txt
+
+# Deployment files (use Helm instead)
+k8s-deployment.yaml
+deploy-vps.sh
+push-to-registry.sh
+
+# Helm reference files (keep for documentation)
+# helm-reference/ is intentionally tracked
+
+# Azure CLI cache
+.azure/
+
+# Kubernetes config (contains sensitive cluster info)
+.kube/
+kubeconfig*
+
+# Local test files
+test_*.py
+*_test.py
+
+# MacOS specific
+.DS_Store
+
+# Backup files
+*.bak
+*.backup
+*.orig
+
+# Port forwarding PIDs
+*.pid

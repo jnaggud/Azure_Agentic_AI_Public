@@ -1,0 +1,55 @@
+# values.yaml
+
+# -- Number of replicas (pods) to run for your application.
+replicaCount: 1
+
+image:
+  # -- The repository for your Docker image (e.g., youracr.azurecr.io/staffing-agent)
+  repository: youracr.azurecr.io/staffing-agent
+  # -- The tag of the image to deploy (e.g., v1)
+  tag: "v1"
+  # -- The pull policy for the image
+  pullPolicy: IfNotPresent
+
+# -- Name of the Kubernetes secret that holds your environment variables
+# We will create this secret separately for security.
+secretName: staffing-agent-secrets
+
+# -- Service configuration (not needed for this background worker)
+service:
+  enabled: false
+
+# -- Resource requests and limits for the pod
+# It's best practice to define these to ensure stable cluster performance.
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 250m
+    memory: 256Mi
+
+# -- Redis configuration
+redis:
+  enabled: true
+  resources:
+    limits:
+      cpu: 250m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+# -- Secrets (DO NOT commit actual values to git)
+# Use Azure Key Vault or kubectl create secret instead
+secrets:
+  # Database password - replace with actual value during deployment
+  dbPassword: "REPLACE_WITH_ACTUAL_PASSWORD"
+  # OpenAI API key - replace with actual value during deployment
+  openaiApiKey: "REPLACE_WITH_ACTUAL_API_KEY"
+
+# -- Node selector, tolerations, and affinity settings
+# Advanced scheduling settings (can be left as default)
+nodeSelector: {}
+tolerations: []
+affinity: {}

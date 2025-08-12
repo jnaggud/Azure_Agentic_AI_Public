@@ -1,0 +1,67 @@
+services:
+  # Redis service
+  redis:
+    image: redis:7-alpine
+    container_name: azure-agentic-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - agentic-network
+
+  # Your Azure Agentic AI application
+  agentic-ai:
+    build: .
+    container_name: azure-agentic-ai
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      # Redis connection (using service name)
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      
+      # Database connection (from your .env file)
+      DB_HOST: ${DB_HOST}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      DB_PORT: ${DB_PORT}
+      DB_SSLMODE: ${DB_SSLMODE}
+      
+      # OpenAI API
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+    volumes:
+      # Mount .env file for environment variables
+      - ./.env:/app/.env:ro
+    networks:
+      - agentic-network
+    restart: unless-stopped
+
+  # Optional: Redis Commander for Redis GUI
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: redis-commander
+    environment:
+      REDIS_HOSTS: local:redis:6379
+    ports:
+      - "8081:8081"
+    depends_on:
+      - redis
+    networks:
+      - agentic-network
+    profiles:
+      - tools  # Only start with --profile tools
+
+volumes:
+  redis_data:
+
+networks:
+  agentic-network:
+    driver: bridge

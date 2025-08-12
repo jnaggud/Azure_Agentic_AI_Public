@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-staffing-agent
+  labels:
+    app: staffing-agent
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: staffing-agent
+  template:
+    metadata:
+      labels:
+        app: staffing-agent
+    spec:
+      containers:
+        - name: staffing-agent
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          
+          # --- This is the crucial part ---
+          # It tells the container to load all key-value pairs from the
+          # specified Kubernetes secret as environment variables.
+          envFrom:
+            - secretRef:
+                name: {{ .Values.secretName }}
+
+          # Health checks
+          livenessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import redis; r = redis.Redis(host='{{ .Release.Name }}-redis', port=6379); r.ping()"
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 10
+          
+          readinessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import redis; r = redis.Redis(host='{{ .Release.Name }}-redis', port=6379); r.ping()"
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
