@@ -638,4 +638,204 @@ If you encounter issues:
 
 ---
 
+## 💰 **Azure Cost Management & Optimization**
+
+### **💸 Understanding Your Azure Costs**
+
+After following this guide, you'll have created these billable resources:
+
+| **Service** | **Configuration** | **Monthly Cost** | **Daily Cost** |
+|-------------|-------------------|------------------|----------------|
+| **AKS Cluster** | 2x Standard_B2s nodes | $85-150 | $3-5 |
+| **PostgreSQL** | GP_Gen5_2 + storage | $110-170 | $4-6 |
+| **Container Registry** | Basic tier | $5-10 | $0.15-0.30 |
+| **Load Balancer** | Standard LB | $20 | $0.65 |
+| **Storage** | Disks + backups | $10-20 | $0.30-0.65 |
+| **💵 TOTAL** | | **$230-370/month** | **$8-12/day** |
+
+### **🛑 Cost Optimization Strategies**
+
+#### **🏃 For Active Development (This Week)**
+
+**Keep everything running** for seamless development:
+
+```bash
+# Monitor your daily costs
+az consumption usage list --output table
+
+# Set up cost alerts (recommended)
+az monitor action-group create \
+  --resource-group agentic-1 \
+  --name cost-alerts \
+  --short-name costs
+```
+
+**Expected cost: $8-12/day** ✅
+
+#### **🚫 For Inactive Development (Weekends/Breaks)**
+
+**Stop AKS cluster** to save ~70% of costs:
+
+```bash
+# Stop AKS cluster (saves $3-5/day)
+az aks stop --resource-group agentic-1 --name aks-agentic-ai
+
+# Verify it's stopped
+az aks show --resource-group agentic-1 --name aks-agentic-ai --query "powerState"
+
+# Start when you resume development
+az aks start --resource-group agentic-1 --name aks-agentic-ai
+```
+
+**Expected cost: $4-7/day** ✅
+
+#### **💾 For Long-term Storage (Months)**
+
+**Scale down PostgreSQL** for minimal costs:
+
+```bash
+# Scale down to Basic tier (saves ~$50-100/month)
+az postgres server update \
+  --resource-group agentic-1 \
+  --name agentic-2 \
+  --sku-name B_Gen5_1
+
+# Export your data first (backup)
+pg_dump -h agentic-2.postgres.database.azure.com \
+  -U jnaggud -d postgres > backup.sql
+
+# Scale back up when needed
+az postgres server update \
+  --resource-group agentic-1 \
+  --name agentic-2 \
+  --sku-name GP_Gen5_2
+```
+
+**Expected cost: $1-3/day** ✅
+
+#### **🗂️ Complete Cleanup (Delete Everything)**
+
+**For extended breaks** (you can recreate everything from this guide):
+
+```bash
+# Export database backup first
+pg_dump -h agentic-2.postgres.database.azure.com \
+  -U jnaggud -d postgres > backup-$(date +%Y%m%d).sql
+
+# Delete entire resource group
+# ⚠️ WARNING: This deletes EVERYTHING!
+az group delete --name agentic-1 --yes --no-wait
+
+# Verify deletion
+az group exists --name agentic-1
+```
+
+**Expected cost: $0/day** ✅
+
+### **📊 Cost Monitoring Commands**
+
+#### **Daily Cost Checks**
+
+```bash
+# Check current month's costs
+az consumption usage list \
+  --start-date $(date -d "$(date +%Y-%m-01)" +%Y-%m-%d) \
+  --end-date $(date +%Y-%m-%d) \
+  --output table
+
+# Check resource group costs
+az consumption usage list \
+  --resource-group agentic-1 \
+  --output table
+
+# Get cost breakdown by service
+az consumption usage list \
+  --resource-group agentic-1 \
+  --query "[].{Service:meterName,Cost:pretaxCost,Currency:currency}" \
+  --output table
+```
+
+#### **Set Up Cost Alerts**
+
+```bash
+# Create action group for notifications
+az monitor action-group create \
+  --resource-group agentic-1 \
+  --name cost-alerts \
+  --short-name costs \
+  --action email your-email@example.com your-name
+
+# Create budget alert at $100
+az consumption budget create \
+  --resource-group agentic-1 \
+  --budget-name monthly-budget \
+  --amount 100 \
+  --time-grain Monthly \
+  --start-date $(date +%Y-%m-01) \
+  --end-date $(date -d "+1 year" +%Y-%m-%d)
+```
+
+### **💡 Smart Development Workflow**
+
+#### **Daily Development Routine**
+
+```bash
+# Morning: Start your environment
+az aks start --resource-group agentic-1 --name aks-agentic-ai
+kubectl get pods -n agentic-ai  # Verify pods are running
+
+# Development work...
+# Test, deploy, iterate
+
+# Evening: Stop to save costs
+az aks stop --resource-group agentic-1 --name aks-agentic-ai
+```
+
+#### **Weekend/Break Routine**
+
+```bash
+# Before break: Stop everything
+az aks stop --resource-group agentic-1 --name aks-agentic-ai
+
+# Optional: Scale down database
+az postgres server update \
+  --resource-group agentic-1 \
+  --name agentic-2 \
+  --sku-name B_Gen5_1
+
+# After break: Resume development
+az aks start --resource-group agentic-1 --name aks-agentic-ai
+az postgres server update \
+  --resource-group agentic-1 \
+  --name agentic-2 \
+  --sku-name GP_Gen5_2
+```
+
+### **🔄 Recreation from Backup**
+
+If you deleted everything and want to recreate:
+
+```bash
+# 1. Follow the Azure Infrastructure Setup section again
+# 2. Restore database from backup
+psql -h agentic-2.postgres.database.azure.com \
+  -U jnaggud -d postgres < backup-20250812.sql
+
+# 3. Redeploy application
+./deploy-aks.sh
+```
+
+### **🎯 Cost Optimization Summary**
+
+| **Scenario** | **Actions** | **Daily Cost** | **Monthly Cost** |
+|--------------|-------------|----------------|------------------|
+| **Active Development** | Keep everything running | $8-12 | $240-360 |
+| **Inactive (AKS stopped)** | Stop AKS cluster | $4-7 | $120-210 |
+| **Long-term (scaled down)** | Stop AKS + scale DB | $1-3 | $30-90 |
+| **Complete cleanup** | Delete resource group | $0 | $0 |
+
+**💡 Recommendation for this week**: Keep everything running for smooth development, then stop AKS cluster during nights/weekends.
+
+---
+
 *This guide was created to enable any junior developer to recreate the entire Azure Agentic AI Staffing System from scratch. Follow each step carefully and you'll have a working, scalable AI system running on Azure Kubernetes Service!* 🎉

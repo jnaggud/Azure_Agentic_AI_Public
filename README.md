@@ -271,6 +271,84 @@ docker-compose logs -f
 4. Test with Docker Compose
 5. Submit a pull request
 
+## 💰 **Azure Cost Management**
+
+### **💸 Current Monthly Costs**
+
+| Service | Configuration | Estimated Cost |
+|---------|---------------|----------------|
+| **AKS Cluster** | 2x Standard_B2s nodes | $85-150/month |
+| **PostgreSQL** | GP_Gen5_2 with storage | $110-170/month |
+| **Container Registry** | Basic tier | $5-10/month |
+| **Load Balancer** | Standard | $20/month |
+| **Total** | | **$220-350/month** |
+
+### **🛑 Cost Optimization Commands**
+
+#### **Stop AKS Cluster (Save ~$105-170/month)**
+```bash
+# Stop cluster when not developing
+az aks stop --resource-group agentic-1 --name aks-agentic-ai
+
+# Start cluster when needed
+az aks start --resource-group agentic-1 --name aks-agentic-ai
+
+# Check cluster status
+az aks show --resource-group agentic-1 --name aks-agentic-ai --query "powerState"
+```
+
+#### **Scale Down PostgreSQL (Save ~$50-100/month)**
+```bash
+# Scale down to Basic tier for development
+az postgres server update \
+  --resource-group agentic-1 \
+  --name agentic-2 \
+  --sku-name B_Gen5_1
+
+# Scale back up for production
+az postgres server update \
+  --resource-group agentic-1 \
+  --name agentic-2 \
+  --sku-name GP_Gen5_2
+```
+
+#### **Complete Cleanup (Delete Everything)**
+```bash
+# ⚠️ WARNING: This deletes ALL resources!
+az group delete --name agentic-1 --yes --no-wait
+```
+
+### **💡 Development Cost Strategy**
+
+**For Active Development (This Week):**
+- ✅ **Keep AKS running** for testing and development
+- ✅ **Keep PostgreSQL running** (data persistence)
+- ✅ **Monitor costs** daily in Azure portal
+
+**For Inactive Periods:**
+- 🛑 **Stop AKS cluster** (saves $3-5/day)
+- 🔄 **Scale down PostgreSQL** to Basic tier
+- 📊 **Set up cost alerts** at $50, $100, $200
+
+**For Long-term Storage:**
+- 💾 **Export database** to local backup
+- 🗂️ **Keep container images** in ACR (cheap)
+- 📋 **Delete resource group** entirely
+- 🔄 **Recreate from documentation** when needed
+
+### **📊 Cost Monitoring**
+
+```bash
+# Check current costs
+az consumption usage list --output table
+
+# Set up cost alerts
+az monitor action-group create \
+  --resource-group agentic-1 \
+  --name cost-alerts \
+  --short-name costs
+```
+
 ---
 
 **Status**: ✅ Production Ready - Successfully processing staffing requests end-to-end!
